@@ -1,6 +1,6 @@
 {
     "name": "scout-ai/sdk",
-    "description": "Official PHP SDK for the Scout web-intelligence API (zero dependencies)",
+    "description": "Official PHP SDK for the Scout web-intelligence API",
     "type": "library",
     "license": "MIT",
     "homepage": "https://usescout.sh",

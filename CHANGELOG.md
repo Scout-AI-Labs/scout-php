@@ -7,7 +7,7 @@ to [Semantic Versioning](https://semver.org/).
 
 Initial release.
 
-- Zero Composer dependencies - built on the native cURL and JSON extensions.
+- Built on the native cURL and JSON extensions.
 - Full coverage of the Scout REST API: `search`, `page`, `extract`, `company`, `lists`, `products`, `site`, `jobs`, `monitors`, `chat`.
 - Typed exception hierarchy (`AuthenticationException`, `RateLimitException`, `InsufficientCreditsException`, ...).
 - Automatic retries with exponential backoff + jitter, honoring `Retry-After`.

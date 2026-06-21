@@ -21,7 +21,7 @@ use Scout\Resources\Chat;
  *   $scout = new Scout\Client();              // reads SCOUT_API_KEY
  *   $scout->search->create(['queries' => ['climate tech startups']]);
  *
- * Zero Composer dependencies: built on the native cURL and JSON extensions.
+ * Built on the native cURL and JSON extensions.
  */
 class Client
 {
