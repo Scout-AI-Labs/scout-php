@@ -48,4 +48,10 @@ class ListRuns extends AbstractResource
     {
         return $this->client->request('GET', '/v1/lists/runs/' . rawurlencode($findallId) . '/events');
     }
+
+    /** Stream a find-all run's progress events live (SSE). */
+    public function streamEvents(string $findallId, callable $onEvent): void
+    {
+        $this->streamSse('/v1/lists/runs/' . rawurlencode($findallId) . '/events', $onEvent);
+    }
 }

@@ -82,6 +82,21 @@ try {
 
     $items = iterator_to_array($scout->search->iterate(5));
     check(count($items) === 1, 'pagination generator walks pages');
+
+    $chunks = [];
+    $scout->chat->completions->stream(
+        ['messages' => [['role' => 'user', 'content' => 'hi']]],
+        function ($c) use (&$chunks) {
+            $chunks[] = $c['choices'][0]['delta']['content'];
+        }
+    );
+    check($chunks === ['Hel', 'lo'], 'chat stream yields deltas');
+
+    $types = [];
+    $scout->search->streamEvents('abc', function ($e) use (&$types) {
+        $types[] = $e['type'];
+    });
+    check($types === ['run.progress', 'run.completed'], 'streamEvents yields parsed events');
 } finally {
     proc_terminate($server);
     proc_close($server);

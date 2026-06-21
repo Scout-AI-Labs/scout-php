@@ -115,6 +115,122 @@ class Client
     }
 
     /**
+     * Open a streaming (SSE) request, invoking $onEvent for each
+     * ['event' => ?string, 'data' => string] record. Internal.
+     *
+     * @param array<string,mixed>|null $body
+     */
+    public function stream(string $method, string $path, ?array $body, callable $onEvent): void
+    {
+        $url = $this->baseUrl . $path;
+        $isWrite = $method !== 'GET';
+        $bodyJson = ($body !== null && $isWrite) ? json_encode($body) : null;
+        $headers = $this->buildHeaders($bodyJson !== null, $isWrite);
+        $headers = array_map(
+            static fn ($h) => str_starts_with($h, 'Accept:') ? 'Accept: text/event-stream' : $h,
+            $headers
+        );
+
+        $buffer = '';
+        $errorBody = '';
+        $respHeaders = [];
+
+        $ch = curl_init();
+        curl_setopt_array($ch, [
+            CURLOPT_URL => $url,
+            CURLOPT_CUSTOMREQUEST => $method,
+            CURLOPT_HTTPHEADER => $headers,
+            CURLOPT_TIMEOUT => 0,
+            CURLOPT_CONNECTTIMEOUT => $this->timeout,
+            CURLOPT_HEADERFUNCTION => function ($ch, $line) use (&$respHeaders) {
+                $parts = explode(':', $line, 2);
+                if (count($parts) === 2) {
+                    $respHeaders[strtolower(trim($parts[0]))] = trim($parts[1]);
+                }
+                return strlen($line);
+            },
+            CURLOPT_WRITEFUNCTION => function ($ch, $data) use (&$buffer, &$errorBody, $onEvent) {
+                if ((int) curl_getinfo($ch, CURLINFO_HTTP_CODE) >= 400) {
+                    $errorBody .= $data;
+                    return strlen($data);
+                }
+                $buffer .= str_replace("\r\n", "\n", $data);
+                while (($idx = strpos($buffer, "\n\n")) !== false) {
+                    $raw = substr($buffer, 0, $idx);
+                    $buffer = substr($buffer, $idx + 2);
+                    $evt = $this->parseSseBlock($raw);
+                    if ($evt !== null) {
+                        $onEvent($evt);
+                    }
+                }
+                return strlen($data);
+            },
+        ]);
+        if ($bodyJson !== null) {
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $bodyJson);
+        }
+
+        $ok = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        if ($ok === false) {
+            $errno = curl_errno($ch);
+            $err = curl_error($ch);
+            curl_close($ch);
+            if ($errno === CURLE_OPERATION_TIMEOUTED) {
+                throw new TimeoutException("Request timed out: {$err}");
+            }
+            throw new ConnectionException($err);
+        }
+        curl_close($ch);
+
+        if ($status >= 400) {
+            $parsed = $errorBody !== '' ? (json_decode($errorBody, true) ?? $errorBody) : null;
+            throw apiExceptionFromStatus(
+                $status,
+                $this->errorMessage($parsed, $status),
+                $respHeaders['x-request-id'] ?? null,
+                $parsed,
+                $this->errorCode($parsed),
+                $respHeaders
+            );
+        }
+
+        $evt = $this->parseSseBlock($buffer);
+        if ($evt !== null) {
+            $onEvent($evt);
+        }
+    }
+
+    /**
+     * @return array{event:?string,data:string}|null
+     */
+    private function parseSseBlock(string $raw): ?array
+    {
+        $event = null;
+        $data = [];
+        foreach (explode("\n", $raw) as $line) {
+            if ($line === '' || str_starts_with($line, ':')) {
+                continue;
+            }
+            $pos = strpos($line, ':');
+            if ($pos === false) {
+                continue;
+            }
+            $field = substr($line, 0, $pos);
+            $value = substr($line, $pos + 1);
+            if (str_starts_with($value, ' ')) {
+                $value = substr($value, 1);
+            }
+            if ($field === 'event') {
+                $event = $value;
+            } elseif ($field === 'data') {
+                $data[] = $value;
+            }
+        }
+        return $data === [] ? null : ['event' => $event, 'data' => implode("\n", $data)];
+    }
+
+    /**
      * @param array<int,string> $headers
      * @return mixed
      */

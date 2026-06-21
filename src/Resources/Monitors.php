@@ -66,4 +66,10 @@ class Monitors extends AbstractResource
     {
         return $this->client->request('GET', '/v1/monitors/' . rawurlencode($monitorId) . '/events');
     }
+
+    /** Stream a monitor's events live (SSE). */
+    public function streamEvents(string $monitorId, callable $onEvent): void
+    {
+        $this->streamSse('/v1/monitors/' . rawurlencode($monitorId) . '/events', $onEvent);
+    }
 }

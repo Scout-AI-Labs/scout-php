@@ -58,4 +58,10 @@ class Search extends AbstractResource
     {
         return $this->client->request('GET', '/v1/searches/' . rawurlencode($searchId) . '/events');
     }
+
+    /** Stream a deep-search run's progress events live (SSE). */
+    public function streamEvents(string $searchId, callable $onEvent): void
+    {
+        $this->streamSse('/v1/searches/' . rawurlencode($searchId) . '/events', $onEvent);
+    }
 }

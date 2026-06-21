@@ -43,6 +43,12 @@ class Jobs extends AbstractResource
         return $this->client->request('GET', '/v1/jobs/' . rawurlencode($taskId) . '/events');
     }
 
+    /** Stream a job's progress events live (SSE). */
+    public function streamEvents(string $taskId, callable $onEvent): void
+    {
+        $this->streamSse('/v1/jobs/' . rawurlencode($taskId) . '/events', $onEvent);
+    }
+
     /** @param array<string,mixed> $body @return mixed */
     public function startRun(array $body = [])
     {

@@ -126,6 +126,27 @@ foreach ($scout->search->iterate() as $run) {
 }
 ```
 
+## Streaming
+
+Stream chat completions and live run progress (search, jobs, find-all, monitors). Both take a callback invoked per chunk/event:
+
+```php
+// Token-by-token chat
+$scout->chat->completions->stream(
+    ['messages' => [['role' => 'user', 'content' => 'Summarize EU AI regulation.']]],
+    function (array $chunk) {
+        echo $chunk['choices'][0]['delta']['content'] ?? '';
+    }
+);
+
+// Live progress events from a deep-search run
+$scout->search->streamEvents($searchId, function (array $event) {
+    echo $event['type'] . "\n";
+});
+```
+
+`streamEvents` is also available on `jobs`, `lists->runs`, and `monitors`.
+
 ## Versioning
 
 This SDK follows [SemVer](https://semver.org/) and sends the targeted Scout API version on every request; see [`CHANGELOG.md`](./CHANGELOG.md).

@@ -13,6 +13,21 @@ header('X-Request-Id: req_abc123');
 
 $counter = sys_get_temp_dir() . '/scout_php_test_flaky';
 
+if ($path === '/v1/chat/completions') {
+    header('Content-Type: text/event-stream');
+    echo "data: {\"choices\":[{\"delta\":{\"content\":\"Hel\"}}]}\n\n";
+    echo "data: {\"choices\":[{\"delta\":{\"content\":\"lo\"}}]}\n\n";
+    echo "data: [DONE]\n\n";
+    exit;
+}
+if (str_ends_with($path, '/events')) {
+    header('Content-Type: text/event-stream');
+    echo ": keepalive\n\n";
+    echo "event: run.progress\ndata: {\"type\":\"run.progress\"}\n\n";
+    echo "event: run.completed\ndata: {\"type\":\"run.completed\"}\n\n";
+    exit;
+}
+
 if ($path === '/v1/search') {
     echo json_encode([
         'ok' => true,

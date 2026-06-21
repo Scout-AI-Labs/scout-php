@@ -19,6 +19,19 @@ abstract class AbstractResource
     }
 
     /**
+     * Stream a GET SSE endpoint, invoking $onEvent with each event's decoded JSON.
+     */
+    protected function streamSse(string $path, callable $onEvent): void
+    {
+        $this->client->stream('GET', $path, null, static function (array $evt) use ($onEvent) {
+            if ($evt['data'] === '[DONE]') {
+                return;
+            }
+            $onEvent(json_decode($evt['data'], true));
+        });
+    }
+
+    /**
      * Lazily walk every item across pages of an offset-paginated endpoint.
      *
      * @return \Generator<int,mixed>
