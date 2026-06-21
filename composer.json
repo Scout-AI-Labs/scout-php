@@ -1,0 +1,26 @@
+{
+    "name": "scout-ai/sdk",
+    "description": "Official PHP SDK for the Scout web-intelligence API (zero dependencies)",
+    "type": "library",
+    "license": "MIT",
+    "homepage": "https://usescout.sh",
+    "keywords": ["scout", "web-scraping", "search-api", "web-intelligence", "scrape", "crawl", "extract", "sdk"],
+    "authors": [
+        { "name": "Scout AI Labs" }
+    ],
+    "require": {
+        "php": ">=8.1",
+        "ext-curl": "*",
+        "ext-json": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Scout\\": "src/"
+        },
+        "classmap": ["src/Exceptions.php"]
+    },
+    "support": {
+        "issues": "https://github.com/Scout-AI-Labs/scout-php/issues",
+        "source": "https://github.com/Scout-AI-Labs/scout-php"
+    }
+}
